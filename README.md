@@ -101,12 +101,12 @@ node vela-linux.cjs memopt                        # 释放页缓存（需 root�
 
 容器内 `free -h` 显示的是宿主机内存（例如 123 GB），而 `sandbox` 读的 cgroup 配额才是真实上限（例如 8 GB）。按 `free` 做容量判断会误以为资源充足，进而把机器压垮。工具只给证据链，不做猜测。
 
-## MCP 工具
+## MCP 工具（39 个）
 
 Linux 下仅暴露有真实采集路径的子集，其余 Windows 专属工具调用返回 `unsupported_platform`。
 
 - **Linux 专属（9）**：`vela_linux_scan`、`vela_linux_top_files`、`vela_linux_dir_sizes`、`vela_linux_caches`、`vela_linux_processes`、`vela_linux_sandbox`、`vela_linux_policy`、`vela_linux_clean_cache`、`vela_linux_clean`。
-- **通用 / 平台能力**：`vela_system_info`、`vela_system_health`、`vela_top_processes`、`vela_tasks_list`、`vela_monitor_snapshot`、`vela_snapshots_list`、`vela_rollback`、`vela_audit_recent`，以及 Windows 侧的驱动 / 应用 / 网络 / 安全 / 启动项 / 优化 / 清理 / 救援等工具。
+- **通用 / 平台能力（30）**：`vela_system_info`、`vela_system_health`、`vela_top_processes`、`vela_tasks_list`、`vela_monitor_snapshot`、`vela_snapshots_list`、`vela_rollback`、`vela_audit_recent`，以及 Windows 侧的驱动 / 应用 / 网络 / 安全 / 启动项 / 优化 / 清理 / 救援等工具。
 
 ## 版本检查（GitHub Releases）
 
@@ -115,49 +115,34 @@ Linux 下仅暴露有真实采集路径的子集，其余 Windows 专属工具�
 - 版本源默认 `x2it/vela`，可用环境变量 `VELA_REPO` 覆盖。
 - 未配置、网络失败或仓库无 Release 时静默降级，不影响任何功能。
 - 检查到新版本仅在界面提示并给出发布说明链接，**不会自动下载或修改本机文件**。
-- 发布新版本：推送 `v*` 标签（`git tag v1.1.0 && git push origin v1.1.0`），`.github/workflows/release.yml` 自动构建并发布 Release。
+- 发布新版本：创建 `v*` 标签与 Release（本仓库为发布产物、无 CI 工作流，Release 由维护者手动发布）。
 
 ## 目录结构
 
 ```
-vela/
-├── agent/                  # 本地 Agent（Node + TypeScript，零运行时依赖）
-│   └── src/
-│       ├── core/           # HTTP/SSE 服务、鉴权、PowerShell 执行器、任务队列、快照、审计、MCP
-│       ├── modules/        # system / linux / linux-policy / linux-sandbox / optimize / cleaner /
-│       │                   # maintenance / driver / software / hardware / monitor / startup /
-│       │                   # rescue / security / net / version
-│       ├── data/           # 优化项注册表
-│       └── main.ts         # REST 路由 + MCP 工具注册
-├── web/                    # 浏览器控制台（React + Vite + Tailwind）
-│   └── src/
-│       ├── components/     # 侧边栏、顶栏、任务中心、连接引导、通用 UI、版本徽标
-│       ├── pages/          # 概览 / Linux 系统 / 优化 / 清理 / 驱动 / 软件 / 救援 / 硬件 / 监控 / 启动 / 设置
-│       └── lib/            # API 客户端（HTTP + SSE）、hooks
-├── build/                  # 打包脚本、发布前敏感扫描、安装脚本
-│   └── preflight-publish.mjs  # 发布前自动拦截含内部路径 / 会话ID / 令牌的页面
-├── .github/workflows/      # Release 自动发布
-├── docs/                   # 使用手册、部署、优化项清单
-└── LICENSE                 # MIT
+vela/                        # 本仓库为发布产物（dist），不含 TypeScript 源码工程
+├── agent.cjs                # 本地 Agent：REST + MCP + 静态服务（Node bundle）
+├── vela-linux.cjs           # Linux CLI（Node bundle）
+├── webroot/                 # 浏览器控制台
+│   ├── index.html
+│   ├── assets/              # 打包后的 JS / CSS
+│   ├── downloads/           # 源码归档下载页
+│   └── favicon.svg
+├── package.json
+├── LICENSE
+└── README.md
 ```
 
-## 开发
+## 运行与开发
+
+本仓库提供的是**发布产物**：`agent.cjs`、`vela-linux.cjs` 与 `webroot/assets/*` 均已打包，开箱即用，无需安装任何依赖。
 
 ```bash
-pnpm i
-pnpm dev        # 同时启动 Agent(mock 模式, :17890) 与前端(:5173)
-pnpm build      # 构建前端 + Agent bundle
-pnpm dist       # 组装发布目录
-pnpm typecheck  # 全量类型检查
+node agent.cjs --port 17890 --no-open --web-root ./webroot   # 启动控制台 + MCP
+node vela-linux.cjs info                                     # Linux CLI
 ```
 
-发布到公开站点前，**必须先跑敏感扫描**：
-
-```bash
-node build/preflight-publish.mjs web/dist
-```
-
-检测到会话 ID / 内部路径 / 分享码 / 令牌 / 调试清单会直接拦截，避免内部信息泄露。
+如需可维护的 TypeScript 源码工程（`agent/src`、`web/`、`build/` 打包与发布前敏感扫描脚本），请另行索取。源码工程内的发布流程为 `pnpm i && pnpm build && pnpm dist`，并在发布前执行 `node build/preflight-publish.mjs web/dist`，检测到会话 ID / 内部路径 / 分享码 / 令牌 / 调试清单会直接拦截。
 
 ## 已知限制
 

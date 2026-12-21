@@ -1,24 +1,41 @@
 {
   "name": "vela",
   "version": "1.1.0",
-  "private": true,
-  "description": "Vela - 本地优先的 Linux / Windows 系统运维工具（浏览器控制台 + Node.js 本地 Agent + MCP 开放层）",
+  "description": "Vela · 夜航 —— 本地优先的 Linux / Windows 系统运维工具：浏览器控制台 + 本机 Node.js Agent + MCP 开放层，零运行时依赖，数据全部来自系统真实读取。",
   "license": "MIT",
+  "author": "知行工作室 (https://w3b.pub)",
+  "homepage": "https://w3b.pub",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/x2it/vela.git"
+  },
+  "bin": {
+    "vela-linux": "vela-linux.cjs"
+  },
+  "scripts": {
+    "start": "node agent.cjs --port 17890 --no-open --web-root ./webroot",
+    "cli": "node vela-linux.cjs"
+  },
   "engines": {
     "node": ">=20.10.0"
   },
-  "scripts": {
-    "dev": "concurrently -n agent,web -c cyan,magenta \"pnpm -F @vela/agent dev\" \"pnpm -F @vela/web dev\"",
-    "dev:agent": "pnpm -F @vela/agent dev",
-    "dev:web": "pnpm -F @vela/web dev",
-    "build": "pnpm -F @vela/web build && pnpm -F @vela/agent build",
-    "build:web": "pnpm -F @vela/web build",
-    "build:agent": "pnpm -F @vela/agent build",
-    "dist": "node build/make-dist.mjs",
-    "exe": "node build/build-sea.mjs",
-    "typecheck": "pnpm -F @vela/agent typecheck && pnpm -F @vela/web typecheck"
-  },
-  "devDependencies": {
-    "concurrently": "^9.1.2"
-  }
+  "files": [
+    "agent.cjs",
+    "vela-linux.cjs",
+    "webroot/",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "vela",
+    "linux",
+    "windows",
+    "ops",
+    "sysadmin",
+    "system-monitoring",
+    "mcp",
+    "cli",
+    "zero-dependency",
+    "self-hosted"
+  ]
 }
