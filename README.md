@@ -10,6 +10,13 @@
   <img alt="Platforms" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-4a90d9">
 </p>
 
+## 在线演示
+
+**[vela.app.workbuddy.host](https://vela.app.workbuddy.host/?sharecode=FJGURUYRUF)** —— 托管版控制台，打开即可看界面与只读数据。
+
+- 链接自带准入凭据 `sharecode`；**去掉该参数访问会返回 403**，属预期的访问控制，不是故障。
+- 在线版运行在托管容器里，展示的是该容器自身的真实系统数据；要看本机数据、要清理与改动，请按下方「快速开始」在本地跑。
+
 ## 平台支持
 
 | 平台 | 数据来源 | 能力侧重 |

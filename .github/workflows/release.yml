@@ -1,0 +1,43 @@
+name: Release
+
+# 产物仓库的发版自动化：只做「打包 + 挂附件 + 建/更新 Release」。
+# 完整源码构建（TypeScript 编译、前端 Vite 构建、SEA 可执行文件）需要源码工程，
+# 不在本仓库范围内，见 README「运行与开发」。
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要打包的 tag（如 v1.1.1，需已存在）'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 打包发布产物
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          OUT="vela-${VER}-dist.tar.gz"
+          tar czf "$OUT" agent.cjs vela-linux.cjs webroot package.json LICENSE README.md .gitignore
+          sha256sum "$OUT" > "$OUT.sha256"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          echo "打包完成：$OUT"
+
+      - name: 创建或更新 Release（幂等）
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Vela $TAG" --generate-notes
+          fi
+          gh release upload "$TAG" "$OUT" "$OUT.sha256" --clobber
