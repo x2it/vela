@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <script>
+      // PWA 已移除：在任何资源加载前注销遗留 Service Worker 并清理缓存。
+      // 若检测到旧 SW 存在，注销后自动重载一次，确保立即拿到新版页面（无版权信息的旧版）。
+      (function () {
+        try {
+          if (!('serviceWorker' in navigator)) return;
+          navigator.serviceWorker.getRegistrations().then(function (rs) {
+            if (!rs || !rs.length) return;
+            rs.forEach(function (r) { r.unregister(); });
+            if (window.caches && window.caches.keys) {
+              window.caches.keys().then(function (ks) {
+                ks.forEach(function (k) { window.caches.delete(k); });
+              });
+            }
+            if (!sessionStorage.getItem('vela.sw.purged')) {
+              sessionStorage.setItem('vela.sw.purged', '1');
+              location.reload();
+            }
+          });
+        } catch (e) { /* 忽略 */ }
+      })();
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#07080a" />
+    <meta name="description" content="Vela 夜航：商用级 Windows 10/11 系统优化、驱动管理、软件装机、重装救援与硬件评测平台" />
+    <title>Vela 夜航 · Windows 优化与运维平台</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" crossorigin src="/assets/index-B-ZEFH0r.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DZNEzIe7.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+# 运行时数据与本地状态（Agent 默认落在 ~/.vela，可用 --data-dir / VELA_DATA 改）
+.vela/
+data/
+logs/
+backup/
+downloads/
+reports/
+
+# 令牌与审计（由 Agent 生成，绝不应入库）
+agent.token
+ai-tokens.json
+*.jsonl
+
+# 构建产物与依赖
+node_modules/
+dist/
+.sea/
+
+# 本地源码归档（避免循环包含）
+vela-source.zip
+vela-source.tar.gz
+vela-source.SHA256SUMS
+
+# 杂项
+*.log
+*.tmp
+.DS_Store

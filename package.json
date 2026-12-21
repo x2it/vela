@@ -1,0 +1,41 @@
+{
+  "name": "vela-linux",
+  "version": "1.1.0",
+  "description": "Vela · Linux 原生运维工具：零运行时依赖（Node.js 18+）的 CLI 与常驻 Agent/Web 控制台，提供 REST + MCP 接口，数据全部来自 /proc、/sys 与文件系统的真实读取。",
+  "license": "MIT",
+  "author": "知行工作室 (https://w3b.pub)",
+  "homepage": "https://w3b.pub",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/x2it/vela-linux.git"
+  },
+  "bin": {
+    "vela-linux": "vela-linux.cjs"
+  },
+  "scripts": {
+    "start": "node agent.cjs --port 17890 --no-open",
+    "cli": "node vela-linux.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "vela-linux.cjs",
+    "agent.cjs",
+    "webroot/",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "vela",
+    "linux",
+    "ops",
+    "sysadmin",
+    "system-monitoring",
+    "disk-cleanup",
+    "mcp",
+    "cli",
+    "zero-dependency",
+    "self-hosted"
+  ]
+}

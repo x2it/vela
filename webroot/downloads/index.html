@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vela 源代码下载</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background: #0b1220; color: #e2e8f0; min-height: 100vh;
+    display: flex; align-items: center; justify-content: center; padding: 32px 16px;
+  }
+  .card {
+    width: 100%; max-width: 640px; background: #101a2e;
+    border: 1px solid #1e2a44; border-radius: 16px; padding: 36px 40px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.45);
+  }
+  h1 { font-size: 22px; font-weight: 700; letter-spacing: .5px; }
+  h1 .logo { color: #38bdf8; }
+  .sub { margin-top: 8px; font-size: 13px; color: #94a3b8; line-height: 1.7; }
+  .file {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    margin-top: 14px; padding: 14px 18px; background: #0d1526;
+    border: 1px solid #1e2a44; border-radius: 12px; transition: border-color .15s;
+  }
+  .file:hover { border-color: #38bdf8; }
+  .file .meta { min-width: 0; }
+  .file .name { font-size: 14px; font-weight: 600; color: #f1f5f9; word-break: break-all; }
+  .file .info { font-size: 12px; color: #7d8fa8; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  a.btn {
+    flex-shrink: 0; text-decoration: none; font-size: 13px; font-weight: 600;
+    color: #06121f; background: #38bdf8; padding: 8px 18px; border-radius: 8px;
+  }
+  a.btn:hover { background: #7dd3fc; }
+  .note {
+    margin-top: 22px; padding: 14px 16px; border-radius: 10px;
+    background: rgba(56,189,248,.07); border: 1px solid rgba(56,189,248,.25);
+    font-size: 12px; color: #a8c4dc; line-height: 1.8;
+  }
+  .note code {
+    font-family: Consolas, "Cascadia Code", monospace; font-size: 11.5px;
+    background: #0a101d; padding: 1px 6px; border-radius: 5px; color: #7dd3fc;
+  }
+  .sum { margin-top: 18px; font-size: 12px; color: #64748b; line-height: 1.8; word-break: break-all; }
+  .back { display: inline-block; margin-top: 20px; font-size: 12px; color: #38bdf8; text-decoration: none; }
+  .back:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <h1><span class="logo">Vela</span> 源代码下载</h1>
+    <p class="sub">Vela 系统优化工具 · 完整源代码（agent 后端 + web 前端 + 构建脚本 + 文档）。两个压缩包内容相同，按平台任选其一。</p>
+
+    <div class="file">
+      <div class="meta">
+        <div class="name">vela-source.zip</div>
+        <div class="info">647150 字节 · Windows 推荐</div>
+      </div>
+      <a class="btn" href="./vela-source.zip" download>下载</a>
+    </div>
+
+    <div class="file">
+      <div class="meta">
+        <div class="name">vela-source.tar.gz</div>
+        <div class="info">601190 字节 · Linux / macOS</div>
+      </div>
+      <a class="btn" href="./vela-source.tar.gz" download>下载</a>
+    </div>
+
+    <div class="file">
+      <div class="meta">
+        <div class="name">vela-source.SHA256SUMS</div>
+        <div class="info">校验和文件 · 解压前核对完整性</div>
+      </div>
+      <a class="btn" href="./vela-source.SHA256SUMS" download>下载</a>
+    </div>
+
+    <div class="note">
+      <strong>本地构建</strong>（需 Node.js ≥ 20 与 pnpm）：<br>
+      ① 解压后进入 <code>vela-source</code> 目录 &nbsp;② <code>pnpm install</code> &nbsp;③ <code>pnpm build</code><br>
+      agent 产物为 <code>agent/dist/agent.cjs</code>，前端产物为 <code>web/dist/</code>，打包单文件 EXE 见 <code>build/build-sea.mjs</code>。
+    </div>
+
+    <p class="sum" id="sum">SHA256 校验：<br><span style="color:#4b5b73">加载中…</span></p>
+
+    <a class="back" href="/#/dashboard">← 返回 Vela 控制台</a>
+  </main>
+
+<script>
+fetch('./vela-source.SHA256SUMS').then(r => r.text()).then(t => {
+  document.getElementById('sum').innerHTML = 'SHA256 校验：<br>' +
+    t.trim().split('\n').map(l => '<span style="color:#7d8fa8">' + l + '</span>').join('<br>');
+}).catch(() => { document.getElementById('sum').style.display = 'none' });
+</script>
+</body>
+</html>
