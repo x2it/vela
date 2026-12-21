@@ -1,13 +1,13 @@
 {
-  "name": "vela-linux",
+  "name": "vela",
   "version": "1.1.0",
-  "description": "Vela · Linux 原生运维工具：零运行时依赖（Node.js 18+）的 CLI 与常驻 Agent/Web 控制台，提供 REST + MCP 接口，数据全部来自 /proc、/sys 与文件系统的真实读取。",
+  "description": "Vela · Linux / Windows 运维工具：零运行时依赖（Node.js 18+）的常驻 Agent + Web 控制台 + MCP 接口，附 Linux CLI；数据全部来自系统真实读取（Linux: /proc、/sys；Windows: PowerShell/CIM 与注册表）。",
   "license": "MIT",
   "author": "知行工作室 (https://w3b.pub)",
   "homepage": "https://w3b.pub",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/x2it/vela-linux.git"
+    "url": "git+https://github.com/x2it/vela.git"
   },
   "bin": {
     "vela-linux": "vela-linux.cjs"
@@ -29,6 +29,7 @@
   "keywords": [
     "vela",
     "linux",
+    "windows",
     "ops",
     "sysadmin",
     "system-monitoring",
