@@ -1,6 +1,6 @@
 {
   "name": "vela",
-  "version": "1.1.0",
+  "version": "1.4.0",
   "description": "Vela · 夜航 —— 本地优先的 Linux / Windows 系统运维工具：浏览器控制台 + 本机 Node.js Agent + MCP 开放层，零运行时依赖，数据全部来自系统真实读取。",
   "license": "MIT",
   "author": "知行工作室 (https://w3b.pub)",

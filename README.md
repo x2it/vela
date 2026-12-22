@@ -10,13 +10,6 @@
   <img alt="Platforms" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-4a90d9">
 </p>
 
-## 在线演示
-
-**[vela.app.workbuddy.host](https://vela.app.workbuddy.host/?sharecode=FJGURUYRUF)** —— 托管版控制台，打开即可看界面与只读数据。
-
-- 链接自带准入凭据 `sharecode`；**去掉该参数访问会返回 403**，属预期的访问控制，不是故障。
-- 在线版运行在托管容器里，展示的是该容器自身的真实系统数据；要看本机数据、要清理与改动，请按下方「快速开始」在本地跑。
-
 ## 平台支持
 
 | 平台 | 数据来源 | 能力侧重 |
@@ -52,15 +45,40 @@ node agent.cjs --port 17890 --no-open --token vela-admin-$(date +%s) --web-root 
 
 ```bash
 node vela-linux.cjs info                          # 系统真实概况
-node vela-linux.cjs sandbox                       # 运行环境全景：容器识别 / cgroup 限额 / inode / 挂载
-node vela-linux.cjs scan /data/project --hidden   # 扫描目录，统计真实文件数量与体积分布
-node vela-linux.cjs policy clean-rule /etc        # 安全裁决：这个操作能不能干
-node vela-linux.cjs clean /data/build --ext .log --older 7          # 清理预览（默认不删）
-node vela-linux.cjs clean /data/build --ext .log --older 7 --apply  # 确认后真删
-node vela-linux.cjs caches                        # 缓存占用扫描
+node vela-linux.cjs sandbox                       # 运行环境全景 + 瓶颈归因
+node vela-linux.cjs diagnose                      # 提速维度 + 空间回收维度（可清产物构成）
+node vela-linux.cjs scan /data/project --hidden   # 扫描目录：数量/体积/分布 + 可再生性三级
+node vela-linux.cjs artifacts /data/project       # 产物识别：内容寻址/旧版归档/版本保留/caution 细分
+node vela-linux.cjs summary /data/project --json  # CI 汇总：系统缓存 + 产物释放分项（写 summary.json）
+node vela-linux.cjs policy clean-dirs /data/project --rule   # 安全裁决
+node vela-linux.cjs clean /data/project --dir-pattern auto   # 内置目录模式预览（含疑似目录提示）
+node vela-linux.cjs clean /data/project --content-addressed --keep-samples 1  # 内容寻址抽样清预览
+node vela-linux.cjs clean /data/project --version-retention --apply          # 清陈旧语义化版本包
+node vela-linux.cjs caches                        # 缓存占用（可清理量 / 受保护量分列）
+node vela-linux.cjs clean-cache tmp --older 7      # /tmp 专用通道预览（加 --apply 真删）
 node vela-linux.cjs procs --top 20                # 进程占用排行
 node vela-linux.cjs memopt                        # 释放页缓存（需 root）
 ```
+
+### 产物识别与目录级清理（Linux）
+
+针对「逐帧渲染中间产物占 9G、依赖才 19M」这类真实场景，Vela 不只按扩展名清文件，还能识别整目录中间产物：
+
+1. **目录级模式**：`frames_*` / `*cache*` / `clips` / `render_*` / `tmp_*` / `segments_*` / `segs*` / `stat_*` / `*_check` / `compile-cache` / `publish/tmp`，也可自定义 glob（`--dir-pattern`）或 `auto`（内置模式）。`auto` 预览会列出「疑似中间目录但未被命中」的候选，供显式指定。
+2. **产物↔成片配对**：`frames_scene01` 若已有对应 `scene01.mp4`，判定为可再生，可加 `--require-paired` 只删这类目录。
+3. **受保护白名单**：源码（`entry*.js` / `scene*.json` / `compose*.py` 等）、交付成片、`.codebuddy`、凭据（`*.pem` 等）强制排除；目录内混入受保护对象时**拒绝整目录删除**。
+4. **同目录多版本聚类**：标出「定稿 vs 中间迭代」（如 `final_silent_smooth.mp4` vs `silent_v1/v2.mp4`），仅给建议不自动删。
+5. **跨目录字节级重复成片**：按 `(size, sha256)` 找出跨目录完全一致的成片副本，标出权威副本与可去重空间；因副本常带语义化交付命名，**只给建议、绝不自动删**。
+6. **内容寻址缓存（v1.4.0）**：识别 hex 两级子目录 + 同名 `<指纹>.mp4` / `<指纹>.json` 配对，判定「指纹自描述、命中即等价、可重建」，提供 `--content-addressed --keep-samples N` 保留样本策略（默认保留 1 个样本，mp4 与 json 成对保留）。
+7. **ZIP 内嵌旧版发版包探测（v1.4.0）**：零依赖只读解析 EOCD / Central Directory，识别归档内嵌的旧版发版包与随附文档，给出「提取说明文档留档后可删」的建议动作，不再笼统归入「未分类文件」。
+8. **语义化版本包保留策略 + 外部真源（v1.4.0）**：识别 `<name>-X.Y.Z.tar.gz|.tgz|.zip` 版本族，内建 `keepLatest=N` 与 `protectCurrent`；自动读取项目 `versioning.json#downloadPolicy.retention`，或通过 `--policy-cmd` 显式注入项目确定性判定（输出 JSON），fail-closed 安全裁决仍由 Vela 把关。
+9. **caution 细分与建议动作（v1.4.0）**：按「内嵌旧版包的归档 / 混装归档 / 普通归档 / 未配对中间目录 / 真未知」细分，收窄人工确认面。
+10. **可再生性三级 + 受保护细分**：`scan` / `artifacts` 给出「可安全清 / 需谨慎 / 绝不能动」三级及每级可省空间；「绝不能动」内再拆「唯一作品」与「跨目录重复副本」，把安全与可优化两个维度分开。
+11. **缓存口径一致**：`caches` 将「可清理量 / 受保护量」分列并给出受保护原因；`clean-cache tmp --older 7` 走专用白名单通道，自动排除活跃进程 fd、socket、符号链接、最近 24h 日志与未到阈值的新文件，与扫描口径一致。
+12. **瓶颈归因双维度（v1.4.0）**：`diagnose` 显式区分「提速维度」与「空间回收维度」；即便资源宽裕（`cleaning_wont_help`），仍单列 `reclaimableArtifactsMB` 与构成（内容寻址缓存 / 陈旧版本包 / 其他可清产物 / 系统缓存），避免被误读为「无需清理」。
+13. **CI 汇总（v1.4.0）**：`summary <dir> --json` 同时输出 `caches.cleanableMB` 与 `artifacts.*` 释放分项，供 CI `summary.json` 直接采集，无需外部脚本补记。
+
+删除后自动清理残留空目录；所有清理默认 dry-run，显式 `--apply` 才真删。
 
 ### 常用参数与环境变量
 
@@ -94,26 +112,26 @@ node vela-linux.cjs memopt                        # 释放页缓存（需 root�
 
 ### 路径裁决（Linux，fail-closed）
 
-| 路径类别 | 示例 | read | clean-cache | clean-rule |
-|---|---|---|---|---|
-| system | `/etc` `/usr` `/bin` | 允许 | 拒绝 | 拒绝 |
-| runtime | `/proc` `/sys` `/dev` | 拒绝 | 拒绝 | 拒绝 |
-| user-home | `/root` 根 | 允许 | 拒绝 | 拒绝 |
-| cache | `~/.cache` `/tmp` | 允许 | 允许 | 允许 |
-| project | `/data/build` | 允许 | 拒绝 | 允许（必须带规则） |
+| 路径类别 | 示例 | read | clean-cache | clean-rule | clean-dirs |
+|---|---|---|---|---|---|
+| system | `/etc` `/usr` `/bin` | 允许 | 拒绝 | 拒绝 | 拒绝 |
+| runtime | `/proc` `/sys` `/dev` | 拒绝 | 拒绝 | 拒绝 | 拒绝 |
+| user-home | `/root` 根 | 允许 | 拒绝 | 拒绝 | 拒绝 |
+| cache | `~/.cache` `/tmp` | 允许 | 允许 | 允许 | 允许（需模式） |
+| project | `/data/build` | 允许 | 拒绝 | 允许（需规则） | 允许（需模式） |
 
-按规则清理必须提供 `--ext` / `--older` / `--minMB` 至少一项；系统路径、运行时、主目录根一律拒绝；符号链接经 `realpath` 解析后按真实目标裁决；清理默认 dry-run，显式 `--apply` 才真删。
+文件级清理必须提供 `--ext` / `--older` / `--minMB` 至少一项，整目录清理必须提供 `--dir-pattern`；系统路径、运行时、主目录根、含 `.codebuddy`/`.git`/`.ssh` 等受保护段一律拒绝；源码、交付成片、凭据强制排除，目录内混入受保护对象时禁止整目录删除；符号链接经 `realpath` 解析后按真实目标裁决；清理默认 dry-run，显式 `--apply` 才真删。
 
 ## 为什么 cgroup 比 `free` 重要
 
 容器内 `free -h` 显示的是宿主机内存（例如 123 GB），而 `sandbox` 读的 cgroup 配额才是真实上限（例如 8 GB）。按 `free` 做容量判断会误以为资源充足，进而把机器压垮。工具只给证据链，不做猜测。
 
-## MCP 工具（39 个）
+## MCP 工具
 
 Linux 下仅暴露有真实采集路径的子集，其余 Windows 专属工具调用返回 `unsupported_platform`。
 
-- **Linux 专属（9）**：`vela_linux_scan`、`vela_linux_top_files`、`vela_linux_dir_sizes`、`vela_linux_caches`、`vela_linux_processes`、`vela_linux_sandbox`、`vela_linux_policy`、`vela_linux_clean_cache`、`vela_linux_clean`。
-- **通用 / 平台能力（30）**：`vela_system_info`、`vela_system_health`、`vela_top_processes`、`vela_tasks_list`、`vela_monitor_snapshot`、`vela_snapshots_list`、`vela_rollback`、`vela_audit_recent`，以及 Windows 侧的驱动 / 应用 / 网络 / 安全 / 启动项 / 优化 / 清理 / 救援等工具。
+- **Linux 专属（12）**：`vela_linux_scan`、`vela_linux_artifacts`、`vela_linux_summary`、`vela_linux_diagnose`、`vela_linux_top_files`、`vela_linux_dir_sizes`、`vela_linux_caches`、`vela_linux_processes`、`vela_linux_sandbox`、`vela_linux_policy`、`vela_linux_clean_cache`、`vela_linux_clean`。
+- **通用 / 平台能力**：`vela_system_info`、`vela_system_health`、`vela_top_processes`、`vela_tasks_list`、`vela_monitor_snapshot`、`vela_snapshots_list`、`vela_rollback`、`vela_audit_recent`，以及 Windows 侧的驱动 / 应用 / 网络 / 安全 / 启动项 / 优化 / 清理 / 救援等工具。
 
 ## 版本检查（GitHub Releases）
 
@@ -122,34 +140,49 @@ Linux 下仅暴露有真实采集路径的子集，其余 Windows 专属工具�
 - 版本源默认 `x2it/vela`，可用环境变量 `VELA_REPO` 覆盖。
 - 未配置、网络失败或仓库无 Release 时静默降级，不影响任何功能。
 - 检查到新版本仅在界面提示并给出发布说明链接，**不会自动下载或修改本机文件**。
-- 发布新版本：创建 `v*` 标签与 Release（本仓库为发布产物、无 CI 工作流，Release 由维护者手动发布）。
+- 发布新版本：推送 `v*` 标签（`git tag v1.4.0 && git push origin v1.4.0`），`.github/workflows/release.yml` 自动构建并发布 Release。
 
 ## 目录结构
 
 ```
-vela/                        # 本仓库为发布产物（dist），不含 TypeScript 源码工程
-├── agent.cjs                # 本地 Agent：REST + MCP + 静态服务（Node bundle）
-├── vela-linux.cjs           # Linux CLI（Node bundle）
-├── webroot/                 # 浏览器控制台
-│   ├── index.html
-│   ├── assets/              # 打包后的 JS / CSS
-│   ├── downloads/           # 源码归档下载页
-│   └── favicon.svg
-├── package.json
-├── LICENSE
-└── README.md
+vela/
+├── agent/                  # 本地 Agent（Node + TypeScript，零运行时依赖）
+│   └── src/
+│       ├── core/           # HTTP/SSE 服务、鉴权、PowerShell 执行器、任务队列、快照、审计、MCP
+│       ├── modules/        # system / linux / linux-policy / linux-sandbox / optimize / cleaner /
+│       │                   # maintenance / driver / software / hardware / monitor / startup /
+│       │                   # rescue / security / net / version
+│       ├── data/           # 优化项注册表
+│       └── main.ts         # REST 路由 + MCP 工具注册
+├── web/                    # 浏览器控制台（React + Vite + Tailwind）
+│   └── src/
+│       ├── components/     # 侧边栏、顶栏、任务中心、连接引导、通用 UI、版本徽标
+│       ├── pages/          # 概览 / Linux 系统 / 优化 / 清理 / 驱动 / 软件 / 救援 / 硬件 / 监控 / 启动 / 设置
+│       └── lib/            # API 客户端（HTTP + SSE）、hooks
+├── build/                  # 打包脚本、发布前敏感扫描、安装脚本
+│   └── preflight-publish.mjs  # 发布前自动拦截含内部路径 / 会话ID / 令牌的页面
+├── .github/workflows/      # Release 自动发布
+├── docs/                   # 使用手册、部署、优化项清单
+└── LICENSE                 # MIT
 ```
 
-## 运行与开发
-
-本仓库提供的是**发布产物**：`agent.cjs`、`vela-linux.cjs` 与 `webroot/assets/*` 均已打包，开箱即用，无需安装任何依赖。
+## 开发
 
 ```bash
-node agent.cjs --port 17890 --no-open --web-root ./webroot   # 启动控制台 + MCP
-node vela-linux.cjs info                                     # Linux CLI
+pnpm i
+pnpm dev        # 同时启动 Agent(mock 模式, :17890) 与前端(:5173)
+pnpm build      # 构建前端 + Agent bundle
+pnpm dist       # 组装发布目录
+pnpm typecheck  # 全量类型检查
 ```
 
-如需可维护的 TypeScript 源码工程（`agent/src`、`web/`、`build/` 打包与发布前敏感扫描脚本），请另行索取。源码工程内的发布流程为 `pnpm i && pnpm build && pnpm dist`，并在发布前执行 `node build/preflight-publish.mjs web/dist`，检测到会话 ID / 内部路径 / 分享码 / 令牌 / 调试清单会直接拦截。
+发布到公开站点前，**必须先跑敏感扫描**：
+
+```bash
+node build/preflight-publish.mjs web/dist
+```
+
+检测到会话 ID / 内部路径 / 分享码 / 令牌 / 调试清单会直接拦截，避免内部信息泄露。
 
 ## 已知限制
 
